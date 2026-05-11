@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investment Snapshot Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0e14;
+    --bg2: #12161f;
+    --bg3: #1a1f2e;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --text2: #8892a4;
+    --text3: #4d5668;
+    --accent: #4f9eff;
+    --accent2: #7b5fff;
+    --green: #34d399;
+    --green-bg: rgba(52,211,153,0.1);
+    --red: #f87171;
+    --red-bg: rgba(248,113,113,0.1);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251,191,36,0.1);
+    --teal: #22d3ee;
+    --purple: #a78bfa;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── LANDING ── */
+  #landing {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #landing::before {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(79,158,255,0.07) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .landing-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(79,158,255,0.1);
+    border: 1px solid rgba(79,158,255,0.2);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 100px;
+    margin-bottom: 2rem;
+  }
+
+  .landing-badge::before {
+    content: '⬡';
+    font-size: 10px;
+  }
+
+  h1.hero {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, #e8eaf0 0%, #8892a4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    color: var(--text2);
+    font-size: 1.05rem;
+    max-width: 480px;
+    margin-bottom: 3rem;
+  }
+
+  .upload-zone {
+    width: 100%;
+    max-width: 520px;
+    border: 1.5px dashed var(--border2);
+    border-radius: var(--radius);
+    padding: 3rem 2rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    background: var(--bg2);
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(79,158,255,0.04);
+  }
+
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    width: 56px; height: 56px;
+    background: rgba(79,158,255,0.1);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1rem;
+    font-size: 24px;
+  }
+
+  .upload-title {
+    font-size: 1.05rem;
+    font-weight: 500;
+    margin-bottom: 0.4rem;
+  }
+
+  .upload-desc {
+    font-size: 0.85rem;
+    color: var(--text2);
+    margin-bottom: 1.2rem;
+  }
+
+  .upload-btn {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 22px;
+    border-radius: 100px;
+    pointer-events: none;
+  }
+
+  .file-types {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .file-type-tag {
+    font-size: 11px;
+    color: var(--text3);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 100px;
+  }
+
+  .privacy-note {
+    margin-top: 2rem;
+    font-size: 12px;
+    color: var(--text3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .privacy-note::before { content: '🔒'; font-size: 12px; }
+
+  /* ── LOADING ── */
+  #loading {
+    display: none;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .spinner {
+    width: 44px; height: 44px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    color: var(--text2);
+    font-size: 0.95rem;
+  }
+
+  /* ── DASHBOARD ── */
+  #dashboard { display: none; }
+
+  .dash-header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 1.2rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .dash-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.3rem;
+    letter-spacing: -0.02em;
+  }
+
+  .dash-logo span { color: var(--accent); }
+
+  .dash-meta {
+    font-size: 13px;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .meta-badge {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .btn-reset {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .btn-reset:hover { border-color: var(--text2); color: var(--text); }
+
+  .dash-body {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 1rem;
+  }
+
+  /* ── METRIC CARDS ── */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+
+  .metric-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.2rem 1.4rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .metric-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .metric-card.green::after { background: var(--green); }
+  .metric-card.red::after { background: var(--red); }
+  .metric-card.blue::after { background: var(--accent); }
+  .metric-card.purple::after { background: var(--purple); }
+  .metric-card.amber::after { background: var(--amber); }
+  .metric-card.teal::after { background: var(--teal); }
+
+  .metric-label {
+    font-size: 11px;
+    color: var(--text3);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .metric-value {
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 0.4rem;
+  }
+
+  .metric-value.green { color: var(--green); }
+  .metric-value.red { color: var(--red); }
+  .metric-value.neutral { color: var(--text); }
+
+  .metric-sub {
+    font-size: 12px;
+    color: var(--text3);
+  }
+
+  /* ── CHART CARDS ── */
+  .chart-grid {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 2rem;
+  }
+
+  .chart-grid-2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .chart-grid-1 { grid-template-columns: 1fr; }
+
+  .chart-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.4rem 1.6rem;
+  }
+
+  .chart-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1.2rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .chart-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .chart-subtitle {
+    font-size: 12px;
+    color: var(--text3);
+  }
+
+  .chart-container {
+    position: relative;
+  }
+
+  /* ── TRADE TABLE ── */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  thead th {
+    background: var(--bg3);
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+  tbody td {
+    padding: 11px 14px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .pill.lt { background: rgba(167,139,250,0.15); color: var(--purple); }
+  .pill.st { background: rgba(251,191,36,0.15); color: var(--amber); }
+  .pill.gain { background: var(--green-bg); color: var(--green); }
+  .pill.loss { background: var(--red-bg); color: var(--red); }
+
+  /* ── DIVIDER ── */
+  .section-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2rem 0;
+  }
+
+  /* ── INSIGHT BOX ── */
+  .insight-box {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.4rem 1.6rem;
+    margin-bottom: 2rem;
+  }
+
+  .insight-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-top: 1rem;
+  }
+
+  .insight-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .insight-icon {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .insight-icon.green { background: var(--green-bg); }
+  .insight-icon.red { background: var(--red-bg); }
+  .insight-icon.amber { background: var(--amber-bg); }
+  .insight-icon.blue { background: rgba(79,158,255,0.1); }
+
+  .insight-content p { font-size: 13.5px; color: var(--text); margin-bottom: 2px; }
+  .insight-content span { font-size: 12px; color: var(--text3); }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .legend-swatch {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+  }
+
+  /* ── AI LOADING ── */
+  .ai-thinking {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text3);
+    font-size: 13px;
+    padding: 0.8rem 0;
+  }
+
+  .ai-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  .ai-dot:nth-child(2) { animation-delay: 0.2s; }
+  .ai-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes pulse {
+    0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+    40% { opacity: 1; transform: scale(1); }
+  }
+
+  @media (max-width: 600px) {
+    .dash-header { padding: 1rem; }
+    .dash-body { padding: 1.2rem 1rem 3rem; }
+    .metric-value { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LANDING PAGE -->
+<div id="landing">
+  <div class="landing-badge">Investment Intelligence</div>
+  <h1 class="hero">Your Portfolio,<br><em>Instantly Decoded</em></h1>
+  <p class="hero-sub">Upload your brokerage CSV export for a clear, AI-powered snapshot of your investments — all processed privately on your device.</p>
+
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" accept=".csv,.CSV" />
+    <div class="upload-icon">📊</div>
+    <div class="upload-title">Drop your CSV file here</div>
+    <div class="upload-desc">Supports Gain/Loss detail reports and 1099 tax documents</div>
+    <div class="upload-btn">Choose File</div>
+    <div class="file-types">
+      <span class="file-type-tag">Gain/Loss CSV</span>
+      <span class="file-type-tag">Form 1099-B</span>
+      <span class="file-type-tag">Form 1099-DIV</span>
+      <span class="file-type-tag">Form 1099-INT</span>
+    </div>
+  </div>
+
+  <p class="privacy-note">Your data never leaves your device — 100% local processing</p>
+</div>
+
+<!-- LOADING -->
+<div id="loading" style="display:none; min-height:100vh; align-items:center; justify-content:center; flex-direction:column; gap:1.5rem;">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingMsg">Analyzing your investment data…</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" style="display:none;">
+  <div class="dash-header">
+    <div class="dash-logo">Snap<span>Invest</span></div>
+    <div class="dash-meta">
+      <span class="meta-badge" id="hdrDocType">—</span>
+      <span class="meta-badge" id="hdrPeriod">—</span>
+    </div>
+    <button class="btn-reset" onclick="resetDashboard()">↩ Upload Another</button>
+  </div>
+
+  <div class="dash-body" id="dashBody"></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   UTILITY
+═══════════════════════════════════════════════ */
+const fmt = (n, decimals=2) => {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  const abs = Math.abs(n);
+  const s = abs.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return (n < 0 ? '-$' : '$') + s;
+};
+
+const fmtPct = n => {
+  if (isNaN(n)) return '—';
+  return (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
+};
+
+const parseDollar = s => {
+  if (!s || s === '') return 0;
+  return parseFloat(String(s).replace(/[$,%\s]/g, '').replace(/[()]/g, m => m === '(' ? '-' : '')) || 0;
+};
+
+const parsePct = s => {
+  if (!s) return 0;
+  return parseFloat(String(s).replace('%', '')) || 0;
+};
+
+/* ═══════════════════════════════════════════════
+   FILE DETECTION & DISPATCH
+═══════════════════════════════════════════════ */
+function detectFileType(text) {
+  const first = text.split('\n')[0].toLowerCase();
+  if (first.includes('gain/loss') || first.includes('realized') || first.includes('lot details')) return 'gainloss';
+  if (text.includes('Form 1099') || text.includes('1099DIV') || text.includes('1099INT') || text.includes('1099 B')) return '1099';
+  if (first.includes('account') && text.includes('tax year')) return '1099';
+  return 'unknown';
+}
+
+function extractDateRange(text) {
+  const firstLine = text.split('\n')[0];
+  // "from 01/01/2025 to 12/31/2025"
+  const m = firstLine.match(/from\s+(\d{1,2}\/\d{1,2}\/\d{4})\s+to\s+(\d{1,2}\/\d{1,2}\/\d{4})/i);
+  if (m) return { start: m[1], end: m[2] };
+  // Tax Year
+  const ty = text.match(/Tax Year[,\s]+(\d{4})/i);
+  if (ty) return { start: `01/01/${ty[1]}`, end: `12/31/${ty[1]}` };
+  return { start: '—', end: '—' };
+}
+
+/* ═══════════════════════════════════════════════
+   CSV PARSER (simple, handles quoted fields)
+═══════════════════════════════════════════════ */
+function parseCSV(text) {
+  const rows = [];
+  const lines = text.split('\n');
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const row = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') { inQ = !inQ; }
+      else if (c === ',' && !inQ) { row.push(cur.trim()); cur = ''; }
+      else { cur += c; }
+    }
+    row.push(cur.trim());
+    rows.push(row);
+  }
+  return rows;
+}
+
+/* ═══════════════════════════════════════════════
+   GAIN/LOSS PARSER
+═══════════════════════════════════════════════ */
+function parseGainLoss(text) {
+  const rows = parseCSV(text);
+
+  // Find header row (first row where col[0] is exactly "Symbol")
+  let headerIdx = -1;
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i][0]?.trim().toLowerCase() === 'symbol') { headerIdx = i; break; }
+  }
+  if (headerIdx < 0) return [];
+
+  // Build a column-index map by scanning headers individually.
+  // We can't normalize all headers the same way because "Gain/Loss ($)" and
+  // "Gain/Loss (%)" both collapse to "gainloss" — so we use a smarter key.
+  const colMap = {};
+  rows[headerIdx].forEach((h, idx) => {
+    const raw = h.trim();
+    // Use a key that distinguishes $ vs % columns
+    const key = raw.toLowerCase()
+      .replace(/gain\/loss\s*\(\$\)/,  'gainlossdollar')
+      .replace(/gain\/loss\s*\(%\)/,   'gainlosspct')
+      .replace(/long term gain\/loss/,  'ltgainloss')
+      .replace(/short term gain\/loss/, 'stgainloss')
+      .replace(/cost basis \(cb\)/,     'costbasiscb')
+      .replace(/wash sale\?/,           'washsale')
+      .replace(/[^a-z0-9]/g, '');
+    if (!(key in colMap)) colMap[key] = idx; // first occurrence wins
+  });
+
+  const col = key => colMap[key] ?? -1;
+  const get = (r, key) => { const i = col(key); return i >= 0 ? (r[i] || '') : ''; };
+
+  const trades = [];
+  for (let i = headerIdx + 1; i < rows.length; i++) {
+    const r = rows[i];
+    // Skip blank rows or rows that look like section headers (col 0 too long or empty)
+    if (!r[0] || r[0].trim() === '' || r[0].trim().length > 10) continue;
+
+    const proceeds  = parseDollar(get(r, 'proceeds'));
+    const costBasis = parseDollar(get(r, 'costbasiscb'));
+    const gainLoss  = parseDollar(get(r, 'gainlossdollar'));
+    const gainLossPct = gainLoss !== 0 && costBasis !== 0
+      ? (gainLoss / costBasis) * 100
+      : parsePct(get(r, 'gainlosspct'));
+
+    trades.push({
+      symbol:     get(r, 'symbol').trim(),
+      name:       get(r, 'name').trim(),
+      closedDate: get(r, 'closeddate').trim(),
+      openedDate: get(r, 'openeddate').trim(),
+      quantity:   parseFloat(get(r, 'quantity')) || 0,
+      proceeds,
+      costBasis,
+      gainLoss,
+      gainLossPct,
+      ltGainLoss: parseDollar(get(r, 'ltgainloss')),
+      stGainLoss: parseDollar(get(r, 'stgainloss')),
+      term:             get(r, 'term').toLowerCase().includes('long') ? 'Long Term' : 'Short Term',
+      washSale:         get(r, 'washsale').toLowerCase() === 'yes',
+      costPerShare:     parseDollar(get(r, 'costpershare')),
+      proceedsPerShare: parseDollar(get(r, 'proceedspershare')),
+    });
+  }
+  return trades;
+}
+
+/* ═══════════════════════════════════════════════
+   1099 PARSER
+═══════════════════════════════════════════════ */
+function parse1099(text) {
+  const rows = parseCSV(text);
+  const result = { account: '', taxYear: '', div: {}, int: {}, b: [] };
+
+  for (const r of rows) {
+    if (r[0] === 'Account') result.account = r[1];
+    if (r[0] === 'Tax Year') result.taxYear = r[1];
+  }
+
+  // DIV section
+  let inDIV = false, inINT = false, inB = false, bHeaders = null;
+  for (const r of rows) {
+    const tag = r[0]?.replace(/"/g,'').trim();
+    if (tag === 'Form 1099DIV') { inDIV = true; inINT = false; inB = false; continue; }
+    if (tag === 'Form 1099INT') { inINT = true; inDIV = false; inB = false; continue; }
+    if (tag === 'Form 1099 B') { inB = true; inDIV = false; inINT = false; continue; }
+
+    if (inDIV && r[0] && r[0] !== 'Box') {
+      const box = r[0]; const desc = r[1]; const amt = r[2]; const total = r[3];
+      const val = parseDollar(total || amt);
+      if (box === '1a') result.div.totalOrdinaryDividends = val;
+      if (box === '1b') result.div.qualifiedDividends = val;
+      if (box === '5') result.div.div199A = val;
+      if (box === '7') result.div.foreignTaxPaid = val;
+    }
+    if (inINT && r[0] && r[0] !== 'Box') {
+      const box = r[0]; const total = r[3]; const amt = r[2];
+      const val = parseDollar(total || amt);
+      if (box === '1') result.int.interestIncome = val;
+    }
+    if (inB && r[0] !== '1a' && r[0] !== 'Box' && r.length > 5 && r[0].includes(' ')) {
+      // Data row: description, date acquired, date sold, proceeds, cost basis, …, term
+      const desc = r[0];
+      const dateAcq = r[1]; const dateSold = r[2];
+      const proceeds = parseFloat(r[3]) || 0;
+      const costBasis = parseFloat(r[4]) || 0;
+      const term = (r[7] || '').toLowerCase().includes('long') ? 'Long Term' : 'Short Term';
+      const covered = (r[18] || '').toLowerCase() === 'yes';
+      const washDisallowed = parseFloat(r[6]) || 0;
+      // extract symbol hint from description
+      const parts = desc.trim().split(/\s+/);
+      const qty = parseFloat(parts[0]) || 0;
+      const name = parts.slice(1).join(' ');
+      result.b.push({ name, qty, dateAcq, dateSold, proceeds, costBasis, gainLoss: proceeds - costBasis, term, covered, washDisallowed });
+    }
+  }
+  return result;
+}
+
+/* ═══════════════════════════════════════════════
+   CHART COLORS
+═══════════════════════════════════════════════ */
+const COLORS = ['#4f9eff','#34d399','#a78bfa','#fbbf24','#f87171','#22d3ee','#fb923c','#e879f9','#86efac','#67e8f9'];
+
+function colorFor(val) { return val >= 0 ? '#34d399' : '#f87171'; }
+
+/* ═══════════════════════════════════════════════
+   BUILD GAIN/LOSS DASHBOARD
+═══════════════════════════════════════════════ */
+function buildGainLossDashboard(trades, dates) {
+  const totalProceeds = trades.reduce((a,t) => a+t.proceeds,0);
+  const totalCost = trades.reduce((a,t) => a+t.costBasis,0);
+  const totalGL = trades.reduce((a,t) => a+t.gainLoss,0);
+  const ltGL = trades.reduce((a,t) => a+t.ltGainLoss,0);
+  const stGL = trades.reduce((a,t) => a+t.stGainLoss,0);
+  const winners = trades.filter(t=>t.gainLoss>0);
+  const losers = trades.filter(t=>t.gainLoss<0);
+  const washSales = trades.filter(t=>t.washSale);
+  const winRate = (winners.length / trades.length * 100);
+
+  // Group by symbol for chart
+  const bySymbol = {};
+  for (const t of trades) {
+    if (!bySymbol[t.symbol]) bySymbol[t.symbol] = { symbol: t.symbol, name: t.name, gl: 0, proceeds: 0 };
+    bySymbol[t.symbol].gl += t.gainLoss;
+    bySymbol[t.symbol].proceeds += t.proceeds;
+  }
+  const symbols = Object.values(bySymbol).sort((a,b) => Math.abs(b.gl)-Math.abs(a.gl));
+
+  const body = document.getElementById('dashBody');
+  body.innerHTML = '';
+
+  // ── SUMMARY METRICS
+  body.innerHTML += `<p class="section-label">Portfolio Summary</p>
+  <div class="metrics-grid">
+    <div class="metric-card ${totalGL>=0?'green':'red'}">
+      <div class="metric-label">Net Gain / Loss</div>
+      <div class="metric-value ${totalGL>=0?'green':'red'}">${fmt(totalGL)}</div>
+      <div class="metric-sub">${fmtPct(totalGL/totalCost*100)} on cost</div>
+    </div>
+    <div class="metric-card blue">
+      <div class="metric-label">Total Proceeds</div>
+      <div class="metric-value neutral">${fmt(totalProceeds)}</div>
+      <div class="metric-sub">From ${trades.length} lots sold</div>
+    </div>
+    <div class="metric-card purple">
+      <div class="metric-label">Long-Term Gains</div>
+      <div class="metric-value ${ltGL>=0?'green':'red'}">${fmt(ltGL)}</div>
+      <div class="metric-sub">Favorable tax rate</div>
+    </div>
+    <div class="metric-card amber">
+      <div class="metric-label">Short-Term Gains</div>
+      <div class="metric-value ${stGL>=0?'green':'red'}">${fmt(stGL)}</div>
+      <div class="metric-sub">Ordinary income rate</div>
+    </div>
+    <div class="metric-card teal">
+      <div class="metric-label">Win Rate</div>
+      <div class="metric-value neutral">${winRate.toFixed(0)}%</div>
+      <div class="metric-sub">${winners.length} wins · ${losers.length} losses</div>
+    </div>
+    <div class="metric-card ${washSales.length>0?'red':'green'}">
+      <div class="metric-label">Wash Sales</div>
+      <div class="metric-value ${washSales.length>0?'red':'neutral'}">${washSales.length}</div>
+      <div class="metric-sub">${washSales.length>0?'Review for tax impact':'No violations'}</div>
+    </div>
+  </div>`;
+
+  // ── INSIGHTS
+  const bestTrade = [...trades].sort((a,b)=>b.gainLoss-a.gainLoss)[0];
+  const worstTrade = [...trades].sort((a,b)=>a.gainLoss-b.gainLoss)[0];
+  const taxNote = ltGL > 0 && stGL < 0
+    ? 'Short-term losses may offset short-term gains, potentially reducing your tax bill.'
+    : ltGL > 0
+    ? 'Long-term gains qualify for preferential capital gains tax rates.'
+    : 'Harvested losses can offset other gains or up to $3,000 of ordinary income.';
+
+  body.innerHTML += `<hr class="section-divider">
+  <p class="section-label">Key Insights</p>
+  <div class="insight-box">
+    <div class="insight-grid">
+      <div class="insight-item">
+        <div class="insight-icon green">🏆</div>
+        <div class="insight-content">
+          <p>Best performer: <strong>${bestTrade.symbol}</strong> gained ${fmt(bestTrade.gainLoss)}</p>
+          <span>${fmtPct(bestTrade.gainLossPct||bestTrade.gainLoss/bestTrade.costBasis*100)} return on this lot</span>
+        </div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon red">📉</div>
+        <div class="insight-content">
+          <p>Biggest drag: <strong>${worstTrade.symbol}</strong> lost ${fmt(Math.abs(worstTrade.gainLoss))}</p>
+          <span>${fmtPct(worstTrade.gainLossPct||worstTrade.gainLoss/worstTrade.costBasis*100)} on this lot</span>
+        </div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon amber">💡</div>
+        <div class="insight-content">
+          <p>Tax consideration</p>
+          <span>${taxNote}</span>
+        </div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon blue">📋</div>
+        <div class="insight-content">
+          <p>Cost basis: ${fmt(totalCost)}</p>
+          <span>Track uncovered positions for accurate tax reporting</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+
+  // ── CHARTS
+  body.innerHTML += `<div class="chart-grid chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div><div class="chart-title">Gain / Loss by Position</div><div class="chart-subtitle">Per-symbol net realized P&L</div></div>
+      </div>
+      <div class="chart-container" style="height:280px">
+        <canvas id="glBarChart" role="img" aria-label="Horizontal bar chart showing gain or loss per position"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div><div class="chart-title">LT vs ST Breakdown</div><div class="chart-subtitle">Tax classification of realized gains</div></div>
+      </div>
+      <div class="legend" id="pieGLLegend"></div>
+      <div class="chart-container" style="height:240px">
+        <canvas id="pieGLChart" role="img" aria-label="Donut chart of long term vs short term gain breakdown"></canvas>
+      </div>
+    </div>
+  </div>`;
+
+  // ── PROCEEDS CHART
+  body.innerHTML += `<div class="chart-grid chart-grid-1">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div><div class="chart-title">Proceeds vs Cost Basis</div><div class="chart-subtitle">How much you received vs what you paid</div></div>
+      </div>
+      <div class="legend" id="proceedsLegend"></div>
+      <div class="chart-container" style="height:320px">
+        <canvas id="proceedsChart" role="img" aria-label="Bar chart comparing proceeds to cost basis per position"></canvas>
+      </div>
+    </div>
+  </div>`;
+
+  // ── TRADE TABLE
+  body.innerHTML += `<p class="section-label">All Trades</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Symbol</th><th>Name</th><th>Term</th><th>Opened</th><th>Closed</th>
+          <th>Proceeds</th><th>Cost Basis</th><th>Gain / Loss</th><th>Return</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${trades.map(t=>`<tr>
+          <td><strong>${t.symbol}</strong></td>
+          <td style="color:var(--text2)">${t.name}</td>
+          <td><span class="pill ${t.term==='Long Term'?'lt':'st'}">${t.term==='Long Term'?'LT':'ST'}</span></td>
+          <td style="color:var(--text2)">${t.openedDate}</td>
+          <td style="color:var(--text2)">${t.closedDate}</td>
+          <td>${fmt(t.proceeds)}</td>
+          <td>${fmt(t.costBasis)}</td>
+          <td><span class="pill ${t.gainLoss>=0?'gain':'loss'}">${fmt(t.gainLoss)}</span></td>
+          <td style="color:${t.gainLoss>=0?'var(--green)':'var(--red)'}">${fmtPct(t.gainLossPct||t.gainLoss/t.costBasis*100)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+
+  // ── LOT DETAIL TABLE
+  const lotRows = trades.map(t => {
+    const perShareGL = t.proceedsPerShare - t.costPerShare;
+    const qty = t.quantity % 1 === 0 ? t.quantity : t.quantity.toFixed(2);
+    const glColor = perShareGL >= 0 ? 'var(--green)' : 'var(--red)';
+    const glSign = perShareGL >= 0 ? '+' : '';
+    return '<tr>'
+      + '<td><strong>' + t.symbol + '</strong></td>'
+      + '<td style="color:var(--text2);font-variant-numeric:tabular-nums">' + qty + '</td>'
+      + '<td style="color:var(--text2)">' + t.openedDate + '</td>'
+      + '<td style="font-variant-numeric:tabular-nums">' + fmt(t.costPerShare) + '</td>'
+      + '<td style="color:var(--text2)">' + t.closedDate + '</td>'
+      + '<td style="font-variant-numeric:tabular-nums">' + fmt(t.proceedsPerShare) + '</td>'
+      + '<td style="color:' + glColor + ';font-variant-numeric:tabular-nums">' + glSign + fmt(perShareGL) + '</td>'
+      + '</tr>';
+  }).join('');
+
+  body.innerHTML += '<hr class="section-divider">'
+    + '<p class="section-label">Lot Detail \u2014 Buy &amp; Sell Prices</p>'
+    + '<div class="table-wrap"><table>'
+    + '<thead><tr>'
+    + '<th>Symbol</th><th>Quantity</th><th>Buy Date</th><th>Buy Price</th>'
+    + '<th>Sell Date</th><th>Sell Price</th><th>Per Share P&amp;L</th>'
+    + '</tr></thead>'
+    + '<tbody>' + lotRows + '</tbody>'
+    + '</table></div>';
+
+  // ── RENDER CHARTS
+  requestAnimationFrame(() => {
+    // G/L bar chart
+    new Chart(document.getElementById('glBarChart'), {
+      type: 'bar',
+      data: {
+        labels: symbols.map(s=>s.symbol),
+        datasets: [{
+          label: 'Net Gain/Loss',
+          data: symbols.map(s=>parseFloat(s.gl.toFixed(2))),
+          backgroundColor: symbols.map(s=>s.gl>=0?'rgba(52,211,153,0.55)':'rgba(248,113,113,0.55)'),
+          borderWidth: 0,
+          borderRadius: 6,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend:{display:false}, tooltip:{padding:10, bodyFont:{size:12}, callbacks:{label:ctx=>' '+fmt(ctx.raw)}} },
+        scales: {
+          x: { ticks:{color:'#8892a4',font:{size:12}}, grid:{display:false}, border:{display:false} },
+          y: { ticks:{color:'#4d5668',font:{size:11},callback:v=>fmt(v,0)}, grid:{color:'rgba(255,255,255,0.025)'}, border:{display:false} }
+        }
+      }
+    });
+
+    // Pie LT vs ST
+    const ltAbs = Math.abs(ltGL), stAbs = Math.abs(stGL);
+    const pieData = [ltAbs, stAbs];
+    const pieLegend = document.getElementById('pieGLLegend');
+    pieLegend.innerHTML = `
+      <span class="legend-item"><span class="legend-swatch" style="background:#34d399"></span>Long-Term ${fmt(ltGL)}</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#f87171"></span>Short-Term ${fmt(stGL)}</span>`;
+    new Chart(document.getElementById('pieGLChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Long-Term', 'Short-Term'],
+        datasets: [{
+          data: pieData,
+          backgroundColor: ['rgba(52,211,153,0.6)', 'rgba(248,113,113,0.6)'],
+          borderColor: ['rgba(52,211,153,0.2)','rgba(248,113,113,0.2)'],
+          borderWidth: 1,
+          hoverOffset: 4,
+          spacing: 2,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend:{display:false}, tooltip:{padding:10,bodyFont:{size:12},callbacks:{label:ctx=>ctx.label+': '+fmt(ctx.raw)}} },
+        cutout: '72%'
+      }
+    });
+
+    // Proceeds vs Cost
+    const procLegend = document.getElementById('proceedsLegend');
+    procLegend.innerHTML = `
+      <span class="legend-item"><span class="legend-swatch" style="background:#4f9eff"></span>Proceeds</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#f97316"></span>Cost Basis</span>`;
+    new Chart(document.getElementById('proceedsChart'), {
+      type: 'bar',
+      data: {
+        labels: symbols.map(s=>s.symbol),
+        datasets: [
+          { label:'Proceeds', data:symbols.map(s=>+s.proceeds.toFixed(2)), backgroundColor:'rgba(79,158,255,0.5)', borderWidth:0, borderRadius:5, borderSkipped:false },
+          { label:'Cost Basis', data:symbols.map(s=>+(bySymbol[s.symbol]?trades.filter(t=>t.symbol===s.symbol).reduce((a,t)=>a+t.costBasis,0):0).toFixed(2)), backgroundColor:'rgba(249,115,22,0.5)', borderWidth:0, borderRadius:5, borderSkipped:false }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend:{display:false}, tooltip:{padding:10,bodyFont:{size:12},callbacks:{label:ctx=>ctx.dataset.label+': '+fmt(ctx.raw)}} },
+        scales: {
+          x: { ticks:{color:'#8892a4',font:{size:12}}, grid:{display:false}, border:{display:false} },
+          y: { ticks:{color:'#4d5668',font:{size:11},callback:v=>fmt(v,0)}, grid:{color:'rgba(255,255,255,0.025)'}, border:{display:false} }
+        }
+      }
+    });
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   BUILD 1099 DASHBOARD
+═══════════════════════════════════════════════ */
+function build1099Dashboard(data, dates) {
+  const { div, int, b } = data;
+  const totalOrd = div.totalOrdinaryDividends || 0;
+  const qualDiv = div.qualifiedDividends || 0;
+  const nonQual = totalOrd - qualDiv;
+  const div199A = div.div199A || 0;
+  const interest = int.interestIncome || 0;
+  const totalBProceeds = b.reduce((a,x)=>a+x.proceeds,0);
+  const totalBCost = b.reduce((a,x)=>a+x.costBasis,0);
+  const totalBGL = b.reduce((a,x)=>a+x.gainLoss,0);
+  const ltB = b.filter(x=>x.term==='Long Term');
+  const stB = b.filter(x=>x.term==='Short Term');
+  const ltGL = ltB.reduce((a,x)=>a+x.gainLoss,0);
+  const stGL = stB.reduce((a,x)=>a+x.gainLoss,0);
+
+  const body = document.getElementById('dashBody');
+  body.innerHTML = '';
+
+  // ── SUMMARY METRICS
+  body.innerHTML += `<p class="section-label">Income Summary — Tax Year ${data.taxYear}</p>
+  <div class="metrics-grid">
+    <div class="metric-card blue">
+      <div class="metric-label">Ordinary Dividends</div>
+      <div class="metric-value neutral">${fmt(totalOrd)}</div>
+      <div class="metric-sub">Box 1a — Total dividends</div>
+    </div>
+    <div class="metric-card green">
+      <div class="metric-label">Qualified Dividends</div>
+      <div class="metric-value neutral">${fmt(qualDiv)}</div>
+      <div class="metric-sub">Lower tax rate applies</div>
+    </div>
+    <div class="metric-card amber">
+      <div class="metric-label">Non-Qualified Dividends</div>
+      <div class="metric-value neutral">${fmt(nonQual)}</div>
+      <div class="metric-sub">Ordinary income rate</div>
+    </div>
+    <div class="metric-card purple">
+      <div class="metric-label">Section 199A (REIT)</div>
+      <div class="metric-value neutral">${fmt(div199A)}</div>
+      <div class="metric-sub">20% pass-through deduction</div>
+    </div>
+    <div class="metric-card teal">
+      <div class="metric-label">Interest Income</div>
+      <div class="metric-value neutral">${fmt(interest)}</div>
+      <div class="metric-sub">Form 1099-INT Box 1</div>
+    </div>
+    <div class="metric-card ${totalBGL>=0?'green':'red'}">
+      <div class="metric-label">Capital Sales P&L</div>
+      <div class="metric-value ${totalBGL>=0?'green':'red'}">${fmt(totalBGL)}</div>
+      <div class="metric-sub">From ${b.length} security sales</div>
+    </div>
+  </div>`;
+
+  // ── CHARTS
+  body.innerHTML += `<div class="chart-grid chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div><div class="chart-title">Dividend Breakdown</div><div class="chart-subtitle">Qualified vs non-qualified income</div></div>
+      </div>
+      <div class="legend" id="divLegend"></div>
+      <div class="chart-container" style="height:240px">
+        <canvas id="divPieChart" role="img" aria-label="Donut chart of dividend breakdown by type"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div><div class="chart-title">Capital Gains — LT vs ST</div><div class="chart-subtitle">1099-B sales classified by holding period</div></div>
+      </div>
+      <div class="legend" id="capGainLegend"></div>
+      <div class="chart-container" style="height:240px">
+        <canvas id="capGainChart" role="img" aria-label="Bar chart of long term vs short term capital gains"></canvas>
+      </div>
+    </div>
+  </div>`;
+
+  if (b.length > 0) {
+    body.innerHTML += `<div class="chart-grid chart-grid-1">
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div><div class="chart-title">Sale Proceeds vs Cost Basis</div><div class="chart-subtitle">Per position from 1099-B</div></div>
+        </div>
+        <div class="legend" id="bLegend"></div>
+        <div class="chart-container" style="height:${Math.max(200, b.length*52+80)}px">
+          <canvas id="bBarChart" role="img" aria-label="Horizontal grouped bar chart of proceeds vs cost basis per sale"></canvas>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ── INSIGHTS
+  const taxableIncome = totalOrd + interest;
+  const effectiveDiv = totalOrd > 0 ? (qualDiv/totalOrd*100).toFixed(0) : 0;
+  body.innerHTML += `<hr class="section-divider">
+  <p class="section-label">Tax Planning Insights</p>
+  <div class="insight-box">
+    <div class="insight-grid">
+      <div class="insight-item">
+        <div class="insight-icon blue">💰</div>
+        <div class="insight-content">
+          <p>Total taxable income from this account</p>
+          <span>${fmt(taxableIncome)} in dividends &amp; interest to report</span>
+        </div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon green">📈</div>
+        <div class="insight-content">
+          <p>${effectiveDiv}% of dividends are qualified</p>
+          <span>Qualified dividends taxed at 0%, 15%, or 20% vs ordinary rates</span>
+        </div>
+      </div>
+      ${div199A > 0 ? `<div class="insight-item">
+        <div class="insight-icon purple">🏢</div>
+        <div class="insight-content">
+          <p>Section 199A deduction may apply</p>
+          <span>${fmt(div199A)} in REIT/pass-through income — potentially 20% deductible</span>
+        </div>
+      </div>` : ''}
+      <div class="insight-item">
+        <div class="insight-icon ${totalBGL>=0?'green':'amber'}">⚖️</div>
+        <div class="insight-content">
+          <p>${ltGL>=0&&stGL<0?'Loss harvesting opportunity':'Capital gain tax strategy'}</p>
+          <span>${ltGL>=0&&stGL<0?'ST losses can offset ST gains first, then LT gains':totalBGL<0?'Losses may offset gains or up to $3,000 of income':'Consider tax-loss harvesting in losing positions'}</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  // ── 1099-B SALES TABLE
+  if (b.length > 0) {
+    body.innerHTML += `<p class="section-label">1099-B Security Sales</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Description</th><th>Term</th><th>Acquired</th><th>Sold</th>
+            <th>Proceeds</th><th>Cost Basis</th><th>Gain / Loss</th><th>Basis Reported</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${b.map(x=>`<tr>
+            <td style="max-width:200px;white-space:normal;font-size:12px">${x.name}</td>
+            <td><span class="pill ${x.term==='Long Term'?'lt':'st'}">${x.term==='Long Term'?'LT':'ST'}</span></td>
+            <td style="color:var(--text2)">${x.dateAcq}</td>
+            <td style="color:var(--text2)">${x.dateSold}</td>
+            <td>${fmt(x.proceeds)}</td>
+            <td>${fmt(x.costBasis)}</td>
+            <td><span class="pill ${x.gainLoss>=0?'gain':'loss'}">${fmt(x.gainLoss)}</span></td>
+            <td style="color:${x.covered?'var(--green)':'var(--text3)'}">${x.covered?'Yes':'No'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  }
+
+  // ── RENDER CHARTS
+  requestAnimationFrame(() => {
+    // Dividend pie
+    const divLegend = document.getElementById('divLegend');
+    divLegend.innerHTML = `
+      <span class="legend-item"><span class="legend-swatch" style="background:#4f9eff"></span>Qualified ${fmt(qualDiv)}</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#fbbf24"></span>Non-Qualified ${fmt(nonQual)}</span>
+      ${div199A>0?`<span class="legend-item"><span class="legend-swatch" style="background:#a78bfa"></span>199A ${fmt(div199A)}</span>`:''}`;
+    const divPieData = [qualDiv, nonQual];
+    const divPieColors = ['rgba(79,158,255,0.8)','rgba(251,191,36,0.8)'];
+    const divPieLabels = ['Qualified','Non-Qualified'];
+    if (div199A > 0) { divPieData.push(div199A); divPieColors.push('rgba(167,139,250,0.8)'); divPieLabels.push('199A'); }
+    const divBorderColors = divPieColors.map(c=>c.replace(/[\d.]+\)$/,'0.2)'));
+    new Chart(document.getElementById('divPieChart'), {
+      type: 'doughnut',
+      data: { labels: divPieLabels, datasets: [{ data: divPieData, backgroundColor: divPieColors.map(c=>c.replace(/[\d.]+\)$/,'0.6)')), borderWidth:1, borderColor:divBorderColors, hoverOffset:4, spacing:2 }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{padding:10,bodyFont:{size:12},callbacks:{label:ctx=>ctx.label+': '+fmt(ctx.raw)}}}, cutout:'72%' }
+    });
+
+    // Capital gains bar
+    const capLegend = document.getElementById('capGainLegend');
+    capLegend.innerHTML = `
+      <span class="legend-item"><span class="legend-swatch" style="background:#a78bfa"></span>Long-Term ${fmt(ltGL)}</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#fbbf24"></span>Short-Term ${fmt(stGL)}</span>`;
+    new Chart(document.getElementById('capGainChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Long-Term', 'Short-Term'],
+        datasets: [{
+          data: [+ltGL.toFixed(2), +stGL.toFixed(2)],
+          backgroundColor: ['rgba(167,139,250,0.5)','rgba(251,191,36,0.5)'],
+          borderWidth: 0, borderRadius: 6, borderSkipped: false,
+          barThickness: 36,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend:{display:false}, tooltip:{padding:10,bodyFont:{size:12},callbacks:{label:ctx=>fmt(ctx.raw)}} },
+        scales: {
+          x: { ticks:{color:'#8892a4',font:{size:12}}, grid:{display:false}, border:{display:false} },
+          y: { ticks:{color:'#4d5668',font:{size:11},callback:v=>fmt(v,0)}, grid:{color:'rgba(255,255,255,0.025)'}, border:{display:false} }
+        }
+      }
+    });
+
+    // 1099-B grouped bar
+    if (b.length > 0) {
+      const bLeg = document.getElementById('bLegend');
+      bLeg.innerHTML = `
+        <span class="legend-item"><span class="legend-swatch" style="background:#4f9eff"></span>Proceeds</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#4d5668"></span>Cost Basis</span>`;
+      const shortLabels = b.map(x => {
+        const parts = x.name.split(/\s+/);
+        return parts.slice(0,3).join(' ');
+      });
+      new Chart(document.getElementById('bBarChart'), {
+        type: 'bar',
+        data: {
+          labels: shortLabels,
+          datasets: [
+            { label:'Proceeds', data:b.map(x=>+x.proceeds.toFixed(2)), backgroundColor:'rgba(79,158,255,0.5)', borderWidth:0, borderRadius:5, borderSkipped:false, barThickness:11 },
+            { label:'Cost Basis', data:b.map(x=>+x.costBasis.toFixed(2)), backgroundColor:'rgba(249,115,22,0.5)', borderWidth:0, borderRadius:5, borderSkipped:false, barThickness:11 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend:{display:false}, tooltip:{padding:10,bodyFont:{size:12},callbacks:{label:ctx=>ctx.dataset.label+': '+fmt(ctx.raw)}} },
+          scales: {
+            x: { ticks:{color:'#4d5668',font:{size:11},callback:v=>fmt(v,0)}, grid:{color:'rgba(255,255,255,0.025)'}, border:{display:false} },
+            y: { ticks:{color:'#8892a4',font:{size:11}}, grid:{display:false}, border:{display:false} }
+          }
+        }
+      });
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   MAIN FLOW
+═══════════════════════════════════════════════ */
+function showDashboard(fileType, docType, period) {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('hdrDocType').textContent = docType;
+  document.getElementById('hdrPeriod').textContent = period;
+}
+
+function showLoading(msg) {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('loading').style.display = 'flex';
+  document.getElementById('loadingMsg').textContent = msg;
+}
+
+function resetDashboard() {
+  // Destroy all charts
+  Chart.helpers.each(Chart.instances, inst => inst.destroy());
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('landing').style.display = 'flex';
+  document.getElementById('fileInput').value = '';
+}
+
+function processFile(file) {
+  if (!file) return;
+  showLoading('Reading your file…');
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const text = e.target.result;
+    const fileType = detectFileType(text);
+    const dates = extractDateRange(text);
+    const period = dates.start !== '—' ? `${dates.start} – ${dates.end}` : 'Period unknown';
+
+    setTimeout(() => {
+      if (fileType === 'gainloss') {
+        document.getElementById('loadingMsg').textContent = 'Analyzing realized gains & losses…';
+        setTimeout(() => {
+          const trades = parseGainLoss(text);
+          showDashboard('gainloss', 'Gain / Loss Report', period);
+          buildGainLossDashboard(trades, dates);
+        }, 600);
+      } else if (fileType === '1099') {
+        document.getElementById('loadingMsg').textContent = 'Parsing 1099 tax document…';
+        setTimeout(() => {
+          const data = parse1099(text);
+          const taxYearLabel = data.taxYear ? `Tax Year ${data.taxYear}` : period;
+          showDashboard('1099', 'Form 1099', taxYearLabel);
+          build1099Dashboard(data, dates);
+        }, 600);
+      } else {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('landing').style.display = 'flex';
+        alert('Could not detect file type. Please upload a Gain/Loss CSV or 1099 CSV from your brokerage.');
+      }
+    }, 400);
+  };
+  reader.readAsText(file);
+}
+
+// ── EVENT LISTENERS
+document.getElementById('fileInput').addEventListener('change', e => {
+  if (e.target.files[0]) processFile(e.target.files[0]);
+});
+
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => {
+  e.preventDefault();
+  zone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+});
+</script>
+</body>
+</html>
