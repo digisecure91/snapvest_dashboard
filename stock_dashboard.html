@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Stock Ticker Dashboard — Fresh News &amp; Volume</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1080px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .btn {
+      padding: 10px 18px; border-radius: 8px; border: none; font-weight: 600;
+      font-size: 0.95rem; cursor: pointer; transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .settings-panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 20px; display: none;
+    }
+    .settings-panel.open { display: block; }
+    .settings-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+    input[type="text"], input[type="password"] {
+      flex: 1; min-width: 200px; padding: 11px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.95rem;
+    }
+    .search-bar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .search-bar input { text-transform: uppercase; font-weight: 600; }
+    .status { font-size: 0.9rem; color: var(--accent); margin-bottom: 18px; min-height: 20px; }
+    .grid { display: grid; grid-template-columns: 1fr 1.35fr; gap: 20px; }
+    .card { background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid var(--border); }
+    .full { grid-column: 1 / -1; }
+    .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .price-big { font-size: 2.6rem; font-weight: 700; margin: 8px 0 6px; }
+    .change { font-size: 1rem; font-weight: 600; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+    .day-range {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 12px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .range-stat-label { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+    .range-stat-value { font-size: 1.05rem; font-weight: 600; margin-top: 3px; color: var(--text); }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 0.8rem; font-weight: 600; margin-top: 8px; }
+    .badge-bull { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+    .badge-bear { background: rgba(239, 68, 68, 0.2); color: var(--red); }
+    .badge-demo { background: rgba(245, 158, 11, 0.2); color: var(--amber); }
+    #chart-container { position: relative; height: 360px; width: 100%; margin-top: 10px; }
+    .cross-log {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .cross-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .cross-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--muted);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: var(--text);
+    }
+    .cross-item.golden { border-left-color: var(--green); }
+    .cross-item.death { border-left-color: var(--red); }
+    .cross-item-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .cross-date { color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+    .tv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+    .tv-box { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .tv-box-title { font-size: 0.85rem; font-weight: 600; color: var(--accent); margin-bottom: 6px; text-align: center; }
+
+    /* Embedded Vertically Auto-Scrolling News Ticker */
+    .news-scroll-box {
+      height: 290px;
+      overflow-y: auto;
+      margin-top: 12px;
+      padding-right: 6px;
+      position: relative;
+      scroll-behavior: auto;
+    }
+    .news-scroll-track {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: newsVerticalScroll var(--scroll-duration, 36s) linear infinite;
+    }
+    .news-scroll-box:hover .news-scroll-track,
+    .news-scroll-box.paused .news-scroll-track {
+      animation-play-state: paused;
+    }
+    @keyframes newsVerticalScroll {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-50%); }
+    }
+    .news-scroll-box::-webkit-scrollbar { width: 6px; }
+    .news-scroll-box::-webkit-scrollbar-track { background: #0f172a; border-radius: 4px; }
+    .news-scroll-box::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    .news-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      transition: border-color 0.2s;
+    }
+    .news-item:hover { border-color: var(--accent); }
+    .news-item a {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      line-height: 1.35;
+      display: block;
+    }
+    .news-item a:hover { color: var(--accent); }
+    .news-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .news-source-pill {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    .news-tag-ticker {
+      background: rgba(34, 197, 94, 0.18);
+      color: var(--green);
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 0.7rem;
+      margin-right: 6px;
+      text-transform: uppercase;
+    }
+    .news-tag-market {
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--amber);
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 0.7rem;
+      margin-right: 6px;
+      text-transform: uppercase;
+    }
+    .news-tabs { display: flex; gap: 8px; margin-top: 10px; }
+    .tab-btn {
+      padding: 5px 12px; font-size: 0.78rem; font-weight: 600;
+      border-radius: 6px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--muted); cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+
+    /* Touch & iOS/Android Browser Refinements */
+    body {
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      -webkit-text-size-adjust: 100%;
+    }
+    button, .tab-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .news-scroll-box { -webkit-overflow-scrolling: touch; }
+    input[type="text"], input[type="password"] { font-size: 16px; } /* Prevents iOS Safari auto-zoom on focus */
+
+    @media (max-width: 820px) {
+      .grid, .tv-row { grid-template-columns: 1fr; }
+      #chart-container { height: 290px; }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      }
+      header { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 14px; }
+      header > div:last-child { display: flex; gap: 8px; }
+      header > div:last-child .btn { flex: 1; text-align: center; }
+      h1 { font-size: 1.3rem; }
+      .search-bar { flex-direction: column; gap: 8px; }
+      .search-bar .btn { width: 100%; min-height: 46px; }
+      .settings-row { flex-direction: column; align-items: stretch; }
+      .settings-row .btn { width: 100%; min-height: 44px; }
+      .card { padding: 14px; border-radius: 10px; }
+      .price-big { font-size: 2.15rem; }
+      .day-range { gap: 6px; padding: 10px; }
+      .range-stat-value { font-size: 0.95rem; }
+      .news-tabs {
+        width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 2px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .tab-btn { flex: 1 0 auto; white-space: nowrap; min-height: 36px; padding: 6px 10px; }
+      .news-scroll-box { height: 260px; }
+      #chart-container { height: 250px; }
+      .tv-box { padding: 8px; }
+      .cross-item { padding: 10px 12px; font-size: 0.85rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Stock Ticker Analyzer</h1>
+        <div class="label">Twelve Data (50/200-DMA &amp; Volume) · Consensus (Current vs 1-Month) · Fresh News (Last 21 Days)</div>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-secondary" onclick="toggleSettings()">API Key Settings</button>
+        <button class="btn btn-secondary" onclick="loadDemoData()">Load Demo Data</button>
+      </div>
+    </header>
+
+    <div id="settingsPanel" class="settings-panel">
+      <div class="label">Twelve Data Free API Key (Stored only in your browser localStorage)</div>
+      <div class="settings-row">
+        <input type="password" id="apiKeyInput" placeholder="Paste your free twelvedata.com API key" />
+        <button class="btn btn-primary" onclick="saveApiKey()">Save Key</button>
+        <button class="btn btn-secondary" onclick="clearApiKey()">Clear</button>
+      </div>
+      <div style="font-size: 0.82rem; color: var(--muted); margin-top: 8px;">
+        Free tier at <strong>twelvedata.com</strong> includes 800 calls/day and full daily history for accurate 50 &amp; 200-day moving averages, day high/low, and volume.
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <input type="text" id="tickerInput" value="AAPL" placeholder="Enter ticker symbol (e.g., AAPL, MSFT, NVDA, or NASDAQ:AAPL)" />
+      <button class="btn btn-primary" onclick="analyzeTicker()">Analyze</button>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <div class="grid">
+      <!-- Current Price & Day High / Low / Volume -->
+      <div class="card">
+        <div class="label">Current Price &amp; Day Range</div>
+        <div id="symbolTitle" style="font-size: 1.25rem; font-weight: 600; margin-top: 6px;">—</div>
+        <div id="currentPrice" class="price-big">—</div>
+        <div id="priceChange" class="change">—</div>
+
+        <div class="day-range">
+          <div>
+            <div class="range-stat-label">Day High</div>
+            <div id="dayHigh" class="range-stat-value">—</div>
+          </div>
+          <div>
+            <div class="range-stat-label">Day Low</div>
+            <div id="dayLow" class="range-stat-value">—</div>
+          </div>
+          <div>
+            <div class="range-stat-label">Volume</div>
+            <div id="dayVolume" class="range-stat-value">—</div>
+          </div>
+        </div>
+
+        <div id="maSummary" style="margin-top: 12px; font-size: 0.9rem; color: var(--muted);">—</div>
+      </div>
+
+      <!-- Embedded Real-Time Scrolling News Feed: Ticker-Specific + General Market -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div class="label">Live News Feed — <span id="newsTickerLabel">AAPL</span></div>
+          <div class="news-tabs">
+            <button id="tab-all" class="tab-btn active" onclick="switchNewsTab('all')">All (Ticker + Market)</button>
+            <button id="tab-ticker" class="tab-btn" onclick="switchNewsTab('ticker')">Ticker Only</button>
+            <button id="tab-market" class="tab-btn" onclick="switchNewsTab('market')">Market Only</button>
+          </div>
+        </div>
+        <div id="newsFeed" class="news-scroll-box">
+          <div style="color:var(--muted); font-size:0.9rem;">Loading real-time ticker &amp; market news...</div>
+        </div>
+      </div>
+
+      <!-- 50 & 200 Day Moving Average + Volume Overlay Chart -->
+      <div class="card full">
+        <div class="label">50-Day &amp; 200-Day Moving Average + Daily Volume (Last ~1 Year)</div>
+        <div id="chart-container">
+          <canvas id="maChart"></canvas>
+        </div>
+        <div id="crossLog" class="cross-log">
+          <div class="label">Moving Average Crossovers Detected (50-DMA vs 200-DMA)</div>
+          <div id="crossList" class="cross-list">
+            <div style="color:var(--muted); font-size:0.88rem;">Analyzing crossover history...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Consensus: Current (1D) vs Past Month (1M) -->
+      <div class="card full">
+        <div class="label">Consensus Comparison: Current (Daily) vs Past Month (Monthly)</div>
+        <div class="tv-row">
+          <div class="tv-box">
+            <div class="tv-box-title">Current Consensus (1D)</div>
+            <div id="tv-current"></div>
+          </div>
+          <div class="tv-box">
+            <div class="tv-box-title">Past Month Consensus (1M)</div>
+            <div id="tv-monthly"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "twelvedata_api_key";
+    const MAX_NEWS_AGE_DAYS = 21; // Only display news published within the last 3 weeks
+    let chartInstance = null;
+
+    function toggleSettings() {
+      document.getElementById("settingsPanel").classList.toggle("open");
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      if (!key) return;
+      localStorage.setItem(STORAGE_KEY, key);
+      document.getElementById("status").textContent = "API key saved to localStorage.";
+      document.getElementById("settingsPanel").classList.remove("open");
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById("apiKeyInput").value = "";
+      document.getElementById("status").textContent = "API key cleared.";
+    }
+
+    function formatVolume(num) {
+      if (num == null || isNaN(num)) return "N/A";
+      if (num >= 1e9) return (num / 1e9).toFixed(2) + "B";
+      if (num >= 1e6) return (num / 1e6).toFixed(2) + "M";
+      if (num >= 1e3) return (num / 1e3).toFixed(1) + "K";
+      return String(num);
+    }
+
+    function timeAgoLabel(dateObj) {
+      const diffMs = Date.now() - dateObj.getTime();
+      const diffMins = Math.floor(diffMs / 60000);
+      if (diffMins < 60) return `${Math.max(1, diffMins)}m ago`;
+      const diffHours = Math.floor(diffMins / 60);
+      if (diffHours < 24) return `${diffHours}h ago`;
+      const diffDays = Math.floor(diffHours / 24);
+      if (diffDays === 1) return "1d ago";
+      return `${diffDays}d ago`;
+    }
+
+    let cachedNewsItems = [];
+    let activeNewsTab = "all";
+
+    function switchNewsTab(tab) {
+      activeNewsTab = tab;
+      document.getElementById("tab-all").classList.toggle("active", tab === "all");
+      document.getElementById("tab-ticker").classList.toggle("active", tab === "ticker");
+      document.getElementById("tab-market").classList.toggle("active", tab === "market");
+      renderFilteredNews();
+    }
+
+    function renderFilteredNews() {
+      const feedEl = document.getElementById("newsFeed");
+      const filtered = cachedNewsItems.filter(item => {
+        if (activeNewsTab === "ticker") return item.category === "ticker";
+        if (activeNewsTab === "market") return item.category === "market";
+        return true;
+      });
+
+      if (!filtered.length) {
+        feedEl.innerHTML = `<div style="color:var(--muted); font-size:0.88rem;">No recent items in this category right now.</div>`;
+        return;
+      }
+
+      const itemsHtml = filtered.map(item => {
+        const age = timeAgoLabel(item.date);
+        const dateStr = item.date.toLocaleDateString([], { month: "short", day: "numeric" });
+        const badge = item.category === "ticker"
+          ? `<span class="news-tag-ticker">${item.badgeLabel}</span>`
+          : `<span class="news-tag-market">Market</span>`;
+        return `
+          <div class="news-item">
+            <a href="${item.link}" target="_blank" rel="noopener noreferrer">${badge}${item.title}</a>
+            <div class="news-meta">
+              <span class="news-source-pill">${item.source}</span>
+              <span>${age} · ${dateStr}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Duplicate items so the CSS vertical marquee loops seamlessly
+      const durationSec = Math.max(20, filtered.length * 4);
+      feedEl.innerHTML = `
+        <div class="news-scroll-track" style="--scroll-duration: ${durationSec}s;">
+          ${itemsHtml}
+          ${itemsHtml}
+        </div>
+      `;
+    }
+
+    function formatTradingViewSymbol(rawInput, rawExchange = "") {
+      const cleanTicker = rawInput.includes(":") ? rawInput.split(":")[1].trim().toUpperCase() : rawInput.trim().toUpperCase();
+      const ex = (rawExchange || "").toUpperCase();
+      if (ex.includes("NASDAQ")) return `NASDAQ:${cleanTicker}`;
+      if (ex.includes("ARCA")) return `AMEX:${cleanTicker}`;
+      if (ex.includes("NYSE")) return `NYSE:${cleanTicker}`;
+      if (ex.includes("BATS") || ex.includes("CBOE")) return `CBOE:${cleanTicker}`;
+      if (rawInput.includes(":")) return rawInput.trim().toUpperCase();
+      return cleanTicker;
+    }
+
+    // Fetch RSS items through rss2json first, with a browser-side XML parser fallback via AllOrigins
+    async function fetchRssItems(rssUrl) {
+      const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+      try {
+        const res = await fetch(apiUrl);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.status === "ok" && Array.isArray(data.items) && data.items.length) {
+            return data.items.map(item => ({
+              title: item.title || "",
+              link: item.link || "#",
+              pubDate: item.pubDate || ""
+            }));
+          }
+        }
+      } catch (_) {}
+
+      const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(rssUrl)}`;
+      const res = await fetch(proxyUrl);
+      if (!res.ok) throw new Error("RSS proxy request failed.");
+      const xmlText = await res.text();
+      const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+      const nodes = Array.from(doc.querySelectorAll("item"));
+      return nodes.map(node => ({
+        title: node.querySelector("title")?.textContent || "",
+        link: node.querySelector("link")?.textContent || "#",
+        pubDate: node.querySelector("pubDate")?.textContent || ""
+      }));
+    }
+
+    // Pull live scrolling headlines from two parallel streams:
+    // 1) Ticker-specific RSS (Yahoo Finance direct ticker RSS + Google News broad ticker search)
+    // 2) Broad real-time market news (CNBC Markets RSS + Google News Stock Market)
+    async function loadEmbeddedNews(bareTicker) {
+      document.getElementById("newsTickerLabel").textContent = bareTicker;
+      const feedEl = document.getElementById("newsFeed");
+      feedEl.innerHTML = `<div style="color:var(--muted); font-size:0.9rem;">Fetching real-time ${bareTicker} &amp; market news...</div>`;
+
+      const feeds = [
+        // Ticker-specific feeds
+        {
+          category: "ticker",
+          label: "Yahoo Finance",
+          url: `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(bareTicker)}&region=US&lang=en-US`
+        },
+        {
+          category: "ticker",
+          label: "Google News",
+          url: `https://news.google.com/rss/search?q=${encodeURIComponent(bareTicker + " stock when:14d")}&hl=en-US&gl=US&ceid=US:en`
+        },
+        // Broad real-time market feeds
+        {
+          category: "market",
+          label: "Yahoo Finance Markets",
+          url: "https://feeds.finance.yahoo.com/rss/2.0/headline?s=^GSPC,^IXIC,^DJI&region=US&lang=en-US"
+        },
+        {
+          category: "market",
+          label: "CNBC Markets",
+          url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664"
+        },
+        {
+          category: "market",
+          label: "Google News Markets",
+          url: `https://news.google.com/rss/search?q=${encodeURIComponent("stock market news when:3d")}&hl=en-US&gl=US&ceid=US:en`
+        }
+      ];
+
+      const cutoffMs = Date.now() - MAX_NEWS_AGE_DAYS * 24 * 60 * 60 * 1000;
+      const nowMs = Date.now();
+      const tickerRegex = new RegExp(`\\b${bareTicker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, "i");
+
+      try {
+        const settled = await Promise.allSettled(
+          feeds.map(async f => {
+            const items = await fetchRssItems(f.url);
+            return items.map(item => ({ ...item, _category: f.category, _fallbackSource: f.label }));
+          })
+        );
+
+        const seen = new Set();
+        const combined = [];
+
+        for (const outcome of settled) {
+          if (outcome.status !== "fulfilled") continue;
+          for (const item of outcome.value) {
+            const d = item.pubDate ? new Date(item.pubDate) : null;
+            const ts = d && !isNaN(d.getTime()) ? d.getTime() : 0;
+            if (!ts || ts < cutoffMs || ts > nowMs + 6 * 60 * 60 * 1000) continue;
+
+            let title = (item.title || "").trim();
+            let source = item._fallbackSource;
+            const dashIdx = title.lastIndexOf(" - ");
+            if (dashIdx > 0 && title.slice(dashIdx + 3).length <= 35) {
+              source = title.slice(dashIdx + 3).trim();
+              title = title.slice(0, dashIdx).trim();
+            }
+
+            const dedupeKey = title.toLowerCase();
+            if (!title || seen.has(dedupeKey)) continue;
+            seen.add(dedupeKey);
+
+            // Auto-promote any market article that specifically mentions the ticker
+            const isTickerMatch = item._category === "ticker" || tickerRegex.test(title);
+            combined.push({
+              title,
+              link: item.link,
+              source,
+              date: d,
+              ts,
+              category: isTickerMatch ? "ticker" : "market",
+              badgeLabel: bareTicker
+            });
+          }
+        }
+
+        combined.sort((a, b) => b.ts - a.ts);
+        cachedNewsItems = combined.slice(0, 30);
+
+        if (!cachedNewsItems.length) {
+          feedEl.innerHTML = `<div style="color:var(--muted); font-size:0.88rem;">No recent news returned right now for <strong>${bareTicker}</strong> or markets.</div>`;
+          return;
+        }
+
+        renderFilteredNews();
+      } catch (err) {
+        feedEl.innerHTML = `<div style="color:var(--muted); font-size:0.88rem;">Could not load live news right now (${err.message}).</div>`;
+      }
+    }
+
+    function mountTradingViewNews(tvSymbol) {
+      const container = document.getElementById("tv-news-container");
+      container.innerHTML = "";
+      const wrap = document.createElement("div");
+      wrap.className = "tradingview-widget-container";
+      const script = document.createElement("script");
+      script.src = "https://s3.tradingview.com/external-embedding/embed-widget-timeline.js";
+      script.async = true;
+      script.innerHTML = JSON.stringify({
+        feedMode: "symbol",
+        symbol: tvSymbol,
+        isTransparent: true,
+        displayMode: "regular",
+        width: "100%",
+        height: 290,
+        colorTheme: "dark",
+        locale: "en"
+      });
+      wrap.appendChild(script);
+      container.appendChild(wrap);
+    }
+
+    function mountTradingViewGauge(containerId, tvSymbol, interval) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = "";
+      const wrap = document.createElement("div");
+      wrap.className = "tradingview-widget-container";
+      const script = document.createElement("script");
+      script.src = "https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js";
+      script.async = true;
+      script.innerHTML = JSON.stringify({
+        interval: interval,
+        width: "100%",
+        isTransparent: true,
+        height: 360,
+        symbol: tvSymbol,
+        showIntervalTabs: false,
+        displayMode: "single",
+        locale: "en",
+        colorTheme: "dark"
+      });
+      wrap.appendChild(script);
+      container.appendChild(wrap);
+    }
+
+    function renderConsensusPair(tvSymbol) {
+      mountTradingViewGauge("tv-current", tvSymbol, "1D");
+      mountTradingViewGauge("tv-monthly", tvSymbol, "1M");
+    }
+
+    function calculateSMA(values, windowSize) {
+      const sma = [];
+      for (let i = 0; i < values.length; i++) {
+        if (i < windowSize - 1) {
+          sma.push(null);
+        } else {
+          let sum = 0;
+          for (let j = 0; j < windowSize; j++) {
+            sum += values[i - j];
+          }
+          sma.push(Number((sum / windowSize).toFixed(2)));
+        }
+      }
+      return sma;
+    }
+
+    function detectAndRenderCrosses(labels, sma50, sma200) {
+      const listEl = document.getElementById("crossList");
+      if (!listEl) return;
+
+      const crosses = [];
+      for (let i = 1; i < labels.length; i++) {
+        const prev50 = sma50[i - 1], prev200 = sma200[i - 1];
+        const curr50 = sma50[i], curr200 = sma200[i];
+        if (prev50 == null || prev200 == null || curr50 == null || curr200 == null) continue;
+
+        if (prev50 <= prev200 && curr50 > curr200) {
+          crosses.push({
+            type: "golden",
+            date: labels[i],
+            s50: curr50,
+            s200: curr200,
+            title: "Golden Cross (Bullish Signal)",
+            explanation: `The 50-day moving average ($${curr50.toFixed(2)}) crossed above the 200-day moving average ($${curr200.toFixed(2)}). This indicates strengthening short-term momentum relative to the longer-term trend and is often viewed as a potential shift into an uptrend.`
+          });
+        } else if (prev50 >= prev200 && curr50 < curr200) {
+          crosses.push({
+            type: "death",
+            date: labels[i],
+            s50: curr50,
+            s200: curr200,
+            title: "Death Cross (Bearish Signal)",
+            explanation: `The 50-day moving average ($${curr50.toFixed(2)}) crossed below the 200-day moving average ($${curr200.toFixed(2)}). This indicates weakening short-term momentum relative to the longer-term trend and is often viewed as a warning of a potential downtrend.`
+          });
+        }
+      }
+
+      if (!crosses.length) {
+        const last50 = [...sma50].reverse().find(v => v != null);
+        const last200 = [...sma200].reverse().find(v => v != null);
+        let statusNote = "No Golden Cross or Death Cross occurred during the displayed 1-year window.";
+        if (last50 != null && last200 != null) {
+          statusNote += last50 > last200
+            ? ` The 50-DMA ($${last50.toFixed(2)}) has remained above the 200-DMA ($${last200.toFixed(2)}).`
+            : ` The 50-DMA ($${last50.toFixed(2)}) has remained below the 200-DMA ($${last200.toFixed(2)}).`;
+        }
+        listEl.innerHTML = `<div class="cross-item" style="color:var(--muted);">${statusNote}</div>`;
+        return;
+      }
+
+      // Show most recent crossovers first
+      crosses.reverse();
+      listEl.innerHTML = crosses.map(c => {
+        const badgeClass = c.type === "golden" ? "badge-bull" : "badge-bear";
+        return `
+          <div class="cross-item ${c.type}">
+            <div class="cross-item-header">
+              <span class="badge ${badgeClass}" style="margin-top:0;">${c.title}</span>
+              <span class="cross-date">${c.date}</span>
+            </div>
+            <div>${c.explanation}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderChart(labels, sma50, sma200, volumes) {
+      detectAndRenderCrosses(labels, sma50, sma200);
+      const ctx = document.getElementById("maChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      const maxVol = Math.max(...volumes.filter(v => v != null && !isNaN(v)), 1);
+
+      chartInstance = new Chart(ctx, {
+        data: {
+          labels,
+          datasets: [
+            {
+              type: "bar",
+              label: "Daily Volume",
+              data: volumes,
+              yAxisID: "yVol",
+              backgroundColor: "rgba(148, 163, 184, 0.25)",
+              borderColor: "rgba(148, 163, 184, 0.45)",
+              borderWidth: 0,
+              barPercentage: 1.0,
+              categoryPercentage: 0.9,
+              order: 2
+            },
+            {
+              type: "line",
+              label: "50-Day Moving Avg",
+              data: sma50,
+              yAxisID: "yPrice",
+              borderColor: "#38bdf8",
+              backgroundColor: "transparent",
+              borderWidth: 2.5,
+              pointRadius: 0,
+              tension: 0.15,
+              order: 1
+            },
+            {
+              type: "line",
+              label: "200-Day Moving Avg",
+              data: sma200,
+              yAxisID: "yPrice",
+              borderColor: "#f59e0b",
+              backgroundColor: "transparent",
+              borderWidth: 2.5,
+              pointRadius: 0,
+              tension: 0.15,
+              order: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { labels: { color: "#f8fafc" } },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) {
+                  if (ctx.dataset.yAxisID === "yVol") {
+                    return `Volume: ${formatVolume(ctx.parsed.y)}`;
+                  }
+                  return `${ctx.dataset.label}: $${Number(ctx.parsed.y).toFixed(2)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: "#94a3b8", maxTicksLimit: window.innerWidth < 600 ? 5 : 10 },
+              grid: { color: "#334155" }
+            },
+            yPrice: {
+              type: "linear",
+              position: "left",
+              ticks: {
+                color: "#94a3b8",
+                callback: v => "$" + Number(v).toFixed(0)
+              },
+              grid: { color: "#334155" }
+            },
+            yVol: {
+              type: "linear",
+              position: "right",
+              beginAtZero: true,
+              max: maxVol * 3.2,
+              grid: { drawOnChartArea: false },
+              ticks: {
+                color: "#64748b",
+                callback: v => formatVolume(v)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    async function analyzeTicker() {
+      const rawInput = document.getElementById("tickerInput").value.trim().toUpperCase();
+      if (!rawInput) return;
+
+      const bareTicker = rawInput.includes(":") ? rawInput.split(":")[1].trim() : rawInput;
+      loadEmbeddedNews(bareTicker);
+
+      const apiKey = localStorage.getItem(STORAGE_KEY);
+      if (!apiKey) {
+        renderConsensusPair(formatTradingViewSymbol(rawInput, ""));
+        document.getElementById("status").textContent = "No Twelve Data API key found. Click 'API Key Settings' to add one, or view Demo Data.";
+        document.getElementById("settingsPanel").classList.add("open");
+        return;
+      }
+
+      document.getElementById("status").textContent = `Fetching 500 daily bars for ${bareTicker} from Twelve Data...`;
+      try {
+        const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(bareTicker)}&interval=1day&outputsize=500&apikey=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.status === "error" || !data.values || !data.values.length) {
+          throw new Error(data.message || "Invalid ticker or API limit reached.");
+        }
+
+        const bars = [...data.values].reverse();
+        const dates = bars.map(b => b.datetime);
+        const closes = bars.map(b => parseFloat(b.close));
+        const volumes = bars.map(b => parseFloat(b.volume) || 0);
+
+        const sma50All = calculateSMA(closes, 50);
+        const sma200All = calculateSMA(closes, 200);
+
+        const viewDays = Math.min(252, dates.length);
+        const viewDates = dates.slice(-viewDays);
+        const viewSMA50 = sma50All.slice(-viewDays);
+        const viewSMA200 = sma200All.slice(-viewDays);
+        const viewVolumes = volumes.slice(-viewDays);
+
+        const latestBar = bars[bars.length - 1];
+        const latest = parseFloat(latestBar.close);
+        const dayHigh = parseFloat(latestBar.high);
+        const dayLow = parseFloat(latestBar.low);
+        const dayVol = parseFloat(latestBar.volume);
+        const prev = closes.length > 1 ? closes[closes.length - 2] : latest;
+        const diff = latest - prev;
+        const pct = prev ? (diff / prev) * 100 : 0;
+
+        const rawExchange = data.meta?.exchange || "";
+        document.getElementById("symbolTitle").textContent = `${bareTicker} (${rawExchange || "US"})`;
+        document.getElementById("currentPrice").textContent = `$${latest.toFixed(2)}`;
+        const chgEl = document.getElementById("priceChange");
+        chgEl.textContent = `${diff >= 0 ? "+" : ""}${diff.toFixed(2)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%) daily`;
+        chgEl.className = `change ${diff >= 0 ? "up" : "down"}`;
+
+        document.getElementById("dayHigh").textContent = isNaN(dayHigh) ? "N/A" : `$${dayHigh.toFixed(2)}`;
+        document.getElementById("dayLow").textContent = isNaN(dayLow) ? "N/A" : `$${dayLow.toFixed(2)}`;
+        document.getElementById("dayVolume").textContent = formatVolume(dayVol);
+
+        const last50 = viewSMA50[viewSMA50.length - 1];
+        const last200 = viewSMA200[viewSMA200.length - 1];
+        let badge = "";
+        if (last50 != null && last200 != null) {
+          badge = last50 > last200
+            ? `<div class="badge badge-bull">Golden Cross (50-DMA &gt; 200-DMA)</div>`
+            : `<div class="badge badge-bear">Death Cross (50-DMA &lt; 200-DMA)</div>`;
+        }
+        const historyNote = bars.length < 451
+          ? `<div style="margin-top:6px; font-size:0.78rem; color:var(--amber);">Note: Only ${bars.length} trading sessions returned (&lt;451 needed for a full 200-DMA across all 252 displayed days).</div>`
+          : "";
+        document.getElementById("maSummary").innerHTML =
+          `50-DMA: <strong>${last50 != null ? "$" + last50.toFixed(2) : "N/A"}</strong> &nbsp;|&nbsp; 200-DMA: <strong>${last200 != null ? "$" + last200.toFixed(2) : "N/A"}</strong>${badge}${historyNote}`;
+
+        renderChart(viewDates, viewSMA50, viewSMA200, viewVolumes);
+        renderConsensusPair(formatTradingViewSymbol(rawInput, rawExchange));
+
+        document.getElementById("status").textContent = `Loaded live data for ${bareTicker} via Twelve Data.`;
+      } catch (err) {
+        renderConsensusPair(formatTradingViewSymbol(rawInput, ""));
+        document.getElementById("status").textContent = `Error: ${err.message}`;
+      }
+    }
+
+    function loadDemoData() {
+      const ticker = "AAPL";
+      document.getElementById("tickerInput").value = ticker;
+      loadEmbeddedNews(ticker);
+      renderConsensusPair("NASDAQ:AAPL");
+
+      const dates = [];
+      const closes = [];
+      const volumes = [];
+      let price = 185;
+      const start = new Date();
+      start.setDate(start.getDate() - 640);
+      for (let i = 0; i < 640; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        if (d.getDay() === 0 || d.getDay() === 6) continue;
+        price += (Math.sin(i / 25) * 0.6) + 0.14;
+        dates.push(d.toISOString().slice(0, 10));
+        closes.push(Number(price.toFixed(2)));
+        volumes.push(Math.round(42000000 + Math.abs(Math.sin(i / 7)) * 38000000));
+      }
+
+      const sma50 = calculateSMA(closes, 50).slice(-252);
+      const sma200 = calculateSMA(closes, 200).slice(-252);
+      const viewDates = dates.slice(-252);
+      const viewVolumes = volumes.slice(-252);
+      const latest = closes[closes.length - 1];
+      const last50 = sma50[sma50.length - 1];
+      const last200 = sma200[sma200.length - 1];
+      const demoHigh = latest + 2.15;
+      const demoLow = latest - 1.65;
+      const demoVol = viewVolumes[viewVolumes.length - 1];
+
+      document.getElementById("symbolTitle").innerHTML = `AAPL (Demo Preview) <span class="badge badge-demo">DEMO</span>`;
+      document.getElementById("currentPrice").textContent = `$${latest.toFixed(2)}`;
+      document.getElementById("priceChange").textContent = "+1.84 (+0.81%) daily";
+      document.getElementById("priceChange").className = "change up";
+      document.getElementById("dayHigh").textContent = `$${demoHigh.toFixed(2)}`;
+      document.getElementById("dayLow").textContent = `$${demoLow.toFixed(2)}`;
+      document.getElementById("dayVolume").textContent = formatVolume(demoVol);
+      document.getElementById("maSummary").innerHTML =
+        `50-DMA: <strong>$${last50.toFixed(2)}</strong> &nbsp;|&nbsp; 200-DMA: <strong>$${last200.toFixed(2)}</strong><div class="badge badge-bull">Golden Cross (50-DMA &gt; 200-DMA)</div>`;
+
+      renderChart(viewDates, sma50, sma200, viewVolumes);
+      document.getElementById("status").textContent = "Showing demo preview. Add your free Twelve Data API key in Settings for live data.";
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) document.getElementById("apiKeyInput").value = saved;
+
+      // Pause auto-scrolling news on touch for mobile browsers
+      const newsBox = document.getElementById("newsFeed");
+      let resumeTimer = null;
+      if (newsBox) {
+        newsBox.addEventListener("touchstart", () => {
+          newsBox.classList.add("paused");
+          if (resumeTimer) clearTimeout(resumeTimer);
+        }, { passive: true });
+        newsBox.addEventListener("touchend", () => {
+          resumeTimer = setTimeout(() => newsBox.classList.remove("paused"), 3000);
+        }, { passive: true });
+      }
+
+      loadDemoData();
+    });
+
+    document.getElementById("tickerInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") analyzeTicker();
+    });
+  </script>
+</body>
+</html>
